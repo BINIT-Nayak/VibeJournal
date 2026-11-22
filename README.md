@@ -1,119 +1,140 @@
 # VibeJournal
 
-VibeJournal is a private mood journal MVP for quick mood check-ins, deeper reflection, gentle CBT-inspired insights, and music suggestions for the user's current emotional state.
+VibeJournal is a private mood journal built with Next.js and TypeScript. It combines daily reflections, structured mood and context tracking, personal analytics, optional AI reflections, and music suggestions in a calm, responsive interface.
 
-## Stack
+The core application is implemented, including offline journal mutations, server-side content encryption, account privacy controls, and automated tests. Production rollout still requires deployment configuration and the follow-ups listed below.
 
-See [the foundation architecture](docs/architecture.md) for folder boundaries,
-new dependency setup, and [authentication setup](docs/authentication.md).
+## Features
 
-- Next.js + TypeScript
-- Tailwind CSS, CSS Modules, and global CSS variables
-- PostgreSQL with Prisma
-- Auth.js credentials with encrypted cookies, revocable server sessions, and scrypt password hashing
-- Native Canvas charts
-- Zod, React Hook Form, TanStack Query, and Recharts foundations
-- Server-protected pages/APIs, Zod input validation, and persistent auth throttling
-- Spotify and OpenAI integration points planned behind app services
+- **Accounts:** registration, login/logout, revocable sessions, optional Google sign-in, and account settings. Email/password changes require current-password verification for password accounts and are rate-limited; successful changes revoke sessions and reset tokens.
+- **Journaling:** create, view, edit, and delete entries with an accessible 1–10 mood selector, title, content, energy, sleep, exercise, social score, and tags. History uses cursor pagination; edits detect stale versions.
+- **Dashboard:** today's check-in, weekly mood/energy summaries, a seven-day mood trend, and recent entries.
+- **Analytics:** 7/30/90-day mood trends, sleep and exercise comparisons, tag frequency, and conservative personal insights with sample sizes and missing-data states.
+- **Optional AI:** explicitly opted-in journal analysis with validated structured output, themes, emotions, and a reflection prompt. Weekly reflections use compact structured summaries rather than a week of raw journal text. The current server-only adapter uses Anthropic.
+- **Music:** rule-based recommendations for match, uplift, calm, or focus, with genre, language, and explicit-content preferences. The current catalog provider is iTunes; criteria are provider-neutral.
+- **Offline support:** Dexie/IndexedDB drafts, locally queued create/update/delete operations, stable IDs, idempotent replay, visible sync status, and conflict resolution.
+- **Privacy and usability:** documented JSON data export, account deletion with re-authentication, privacy-conscious audit events, application-wide light/dark themes, and accessible forms, dialogs, navigation, and chart alternatives.
 
-## Run Locally
+## Stack and architecture
 
-Run PostgreSQL and Redis with Docker Compose, and Next.js directly on your machine.
-See [local infrastructure setup](docs/local-infrastructure.md) for environment secrets,
-existing-database setup, port overrides, persistence, and future container deployment.
+| Area                  | Implementation                                                         |
+| --------------------- | ---------------------------------------------------------------------- |
+| Application           | Next.js App Router, React, strict TypeScript                           |
+| UI                    | Tailwind CSS, CSS Modules, CSS variables, Lucide icons                 |
+| Forms and data        | Zod, React Hook Form, TanStack Query, Recharts                         |
+| Persistence           | PostgreSQL, Prisma, Dexie/IndexedDB                                    |
+| Authentication        | Auth.js, scrypt password hashing, server-backed session revocation     |
+| Encryption            | Authenticated application-level encryption; AWS KMS in production      |
+| Optional acceleration | Redis analytics caching and rate-limit denial caching                  |
+| Quality               | ESLint, Stylelint, Prettier, Vitest, React Testing Library, Playwright |
 
-For a new checkout, copy `.env.example` to `.env` and generate `AUTH_SECRET` and
-`JOURNAL_DEVELOPMENT_WRAPPING_KEY` as described in that guide. Then:
+```text
+src/
+  app/             Routes, layouts, and composition
+  features/        Domain UI, shared schemas, and client behavior
+  server/          Auth, repositories, services, encryption, and observability
+  components/ui/   Reusable UI primitives
+  lib/             Generic helpers
+prisma/            Schema and committed migrations
+tests/            Unit, UI, integration, and browser tests
+docs/             Architecture, operations, API contracts, and reviews
+```
+
+Canonical pages include `/dashboard`, `/journal`, `/journal/new`, `/journal/[id]`, `/journal/[id]/edit`, `/analytics`, and `/music`. Settings currently live at `/dashboard#profile`; portions of the older client shell and compatibility APIs remain. See [architecture](docs/architecture.md) and the [engineering review](docs/engineering-review.md).
+
+## Local setup
+
+Use Node.js 22 (the CI version), npm, and Docker Desktop or Docker Engine with Compose v2. Next.js runs locally; Compose runs PostgreSQL and Redis.
+
+For a **new checkout**:
 
 ```bash
-npm install
+npm ci
+cp .env.example .env
+openssl rand -base64 48
+openssl rand -base64 32
+```
+
+Set `AUTH_SECRET` in `.env` to the first generated value and `JOURNAL_DEVELOPMENT_WRAPPING_KEY` to the second. Keep both private. Preserve the encryption key across restarts: replacing it makes existing local encrypted journals unreadable. Do not overwrite an existing `.env` or key.
+
+```bash
 npm run infra:up
+npm run prisma:validate
 npm run prisma:generate
 npm run prisma:deploy
 npm run dev
 ```
 
-Open `http://localhost:3000`. PostgreSQL is exposed on `127.0.0.1:55432` and Redis on
-`127.0.0.1:56379`, avoiding conflicts with existing host services. `npm run infra:down`
-stops the infrastructure while preserving PostgreSQL data.
+Open [localhost:3000](http://localhost:3000).
 
-Configuration is validated before server startup; see [typed environment settings](docs/environment.md).
+| Service    | Local address           |
+| ---------- | ----------------------- |
+| Next.js    | `http://localhost:3000` |
+| PostgreSQL | `127.0.0.1:55432`       |
+| Redis      | `127.0.0.1:56379`       |
 
-## Database
+`npm run infra:down` stops the infrastructure while preserving the PostgreSQL volume. `npm run prisma:deploy` applies committed migrations; `npm run prisma:migrate` authors new ones.
 
-See [the journal schema and migration notes](docs/database.md) for models,
-constraints, indexes, compatibility, and database tests. A hosted PostgreSQL database
-also works: set `DATABASE_URL` accordingly instead of using the Compose database.
-`npm run prisma:migrate` creates new migrations; `npm run prisma:deploy` applies
-committed migrations. Auth and journal persistence require PostgreSQL; Redis is optional.
+Configuration is validated at startup. Next.js gives `.env.local` precedence over `.env`, while Prisma CLI reads `.env`; keep database and authentication settings consistent between them. See [local infrastructure](docs/local-infrastructure.md) and [environment configuration](docs/environment.md) for existing databases, port overrides, and deployment settings.
 
-## Implemented Product Features
+## Optional services and privacy boundaries
 
-- Signup, login, logout, session cookies, account settings, password change, and password reset token flow.
-- Protected API routes so each user can only access their own journal data.
-- Prisma persistence for users, sessions, reset tokens, settings, and mood entries.
-- Mood tracking with mood picker, energy/stress sliders, notes, prompts, preset tags, and custom tags.
-- Context tracking for sleep, movement, and social energy.
-- Voice-note transcript and photo attachment metadata for richer entries.
-- Journal history, create/edit/delete/archive/view, search, filters, mood calendar, word cloud, correlation heatmap, and trend chart.
-- CBT-inspired local insights, context summaries, and safety-net language for severe distress signals.
-- Music intent mapping with valence, energy, tempo, and danceability hints plus open-in-Spotify search.
-- Profile actions for JSON data export, account delete-all entries, theme preference, and reminder settings.
+- **Redis:** unset `REDIS_URL` to run without it. PostgreSQL remains the durable rate-limit authority; analytics fall back to uncached computation.
+- **AI:** leave the AI variables blank to disable the provider. To configure it, set `AI_JOURNAL_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, and `AI_JOURNAL_MODEL`. Configuration alone does not grant permission: each user must explicitly enable AI analysis. AI interpretations are labeled separately from user-entered facts.
+- **Google sign-in:** configure `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the documented callback URL in [.env.example](.env.example).
+- **Encryption:** sensitive server-stored journal content is encrypted separately from analytics-friendly structured fields. This is server-side encryption, not end-to-end encryption. Local IndexedDB drafts and queued content are not protected by the server's encryption layer.
+- **Logging:** structured server logs contain bounded metadata such as route templates, status, duration, and generated request IDs. They exclude journal text, credentials, keys, and raw AI prompts. Hosting/proxy logging must be configured separately.
 
-## Tests
+See [encryption design](docs/architecture/journal-encryption-design.md), [key operations](docs/architecture/journal-encryption-operations.md), and [observability](docs/observability.md).
 
-See [the balanced test strategy](docs/testing.md) for layer responsibilities, isolated test infrastructure, and CI.
+## Development checks and tests
 
 ```bash
-npm test                    # Fast unit + React Testing Library tests
-npm run test:infra          # Disposable PostgreSQL, separate from development
-npm run test:integration    # Real repository + API contracts
-npx playwright install chromium
-npm run test:e2e            # Six focused browser scenarios
+npm run check               # ESLint, Stylelint, and formatting
+npm run prisma:validate
+npm run prisma:generate
+npm run typegen             # Generate Next.js types on a fresh checkout
+npm run typecheck
+npm test                    # Unit and React Testing Library tests
+npm run build               # Production compilation
 ```
 
-## Deployment
+Database and browser tests use a separate disposable PostgreSQL instance and a dedicated application server:
 
-This version uses dynamic API routes and Prisma, so deploy it as a Next.js web service, not as a static site. On Render, use a Web Service with:
+```bash
+npm run test:infra          # Test database on 127.0.0.1:55433
+npm run test:integration    # Repository/service and API contracts
+npx playwright install chromium
+npm run test:e2e            # Critical browser journeys
+npm run test:infra:down
+```
 
-- Build command: `npm install && npm run prisma:generate && npm run build`
-- Start command: `npm run start`
-- Environment variables: `DATABASE_URL`, `AUTH_SECRET`, and `AUTH_URL` (the public HTTPS origin), plus production AWS KMS encryption configuration; see [deployment configuration](docs/local-infrastructure.md#later-containerized-deployment).
-- Apply committed migrations with `npm run prisma:deploy` as a release step.
+Run integration and browser suites sequentially; both use port `3200`. To use an installed Chrome locally, run `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Tests cover authentication, journal CRUD, dashboard/analytics, AI-disabled privacy, unauthorized access, and email-change re-authentication.
 
-TODO:
-Key Features Can Build Next
+[GitHub Actions](.github/workflows/tests.yml) runs on pull requests, pushes, and manual dispatch. It installs locked dependencies, validates Prisma, runs lint/format/type checks, unit/UI and security tests, PostgreSQL integration tests, browser journeys, and a production build. See [testing strategy](docs/testing.md) for isolation, specialized suites, and failure artifacts.
 
-1. Mood Tracking & Journaling
+## Deployment and current limitations
 
-Quick mood picker: Emoji sliders, colors, or scales (1-10) for energy/valance.
-Daily/ multiple entries: Persist uploaded voice/audio and image files in a real storage service.
-Tags: "work stress", "gratitude", "anxious", custom tags.
-Rich text editor with prompts: "What’s one thing you’re proud of today?"
+Deploy as a Next.js server with PostgreSQL; static export is not supported. Build with `npm ci`, `npm run prisma:generate`, and `npm run build`; apply `npm run prisma:deploy` as a release step, then run `npm run start`.
 
-2. AI Therapy Insights
+At runtime, configure `DATABASE_URL`, `AUTH_SECRET`, the public HTTPS `AUTH_URL`, and production encryption settings: `JOURNAL_KEY_PROVIDER=aws-kms`, a stable `JOURNAL_ENCRYPTION_ENV`, `AWS_REGION`, and `JOURNAL_KMS_KEY_ID`. The server's AWS identity needs the documented KMS permissions. Production rejects the development key provider. The current Compose configuration is local infrastructure, not a production deployment template.
 
-Daily/Weekly Summaries: "You've had 3 low-energy days this week — common triggers seem to be work meetings."
-Pattern Recognition: Correlate mood with sleep, weather, location, habits (if you add trackers).
-Guided Reflections: AI suggests CBT-style questions or reframes negative thoughts.
-Progress Reports: Mood trends, improvement streaks, exportable PDFs for therapists.
-Safety net: Redirect to hotlines or "talk to a human" if it detects severe distress.
+Known follow-ups:
 
-3. Music & Playlist Generator
+- Password-reset tokens and confirmation exist, but production email delivery is not implemented. Development exposes a reset token for local testing only.
+- The legacy settings/profile path still loads full journal history; it should move to a server aggregate endpoint.
+- Redis invalidation can be missed during an outage, allowing stale analytics after recovery until the five-minute cache TTL expires.
+- Google-account email changes require a future verified linking flow and are currently rejected.
+- Music suggestions are catalog searches, not verified audio-feature matches. Language preferences guide searches but cannot guarantee track language; Spotify playlist creation is not implemented.
+- Offline support is local drafts and mutation replay, not a complete offline application shell. Attachment metadata does not provide durable media uploads.
 
-One-tap "Play for my mood" button.
-Integrate Spotify API (most popular) or YouTube Music / Apple Music.
-AI-enhanced: User describes "I feel overwhelmed but hopeful" → LLM maps to audio features (valence, energy, tempo, danceability) + creates a real playlist.
-Personalized based on user's listening history (with permission).
-Save playlists, "Mood Radio" stations, or auto-generate daily mixes.
-In-app player or seamless open-in-Spotify.
+The [prioritized engineering review](docs/engineering-review.md) records fixed issues and remaining architectural/query work.
 
-4. Advanced / Differentiating Features
+## Documentation
 
-Habit & Context Tracking — Sleep, exercise, social interactions, menstrual cycle (optional).
-Community (Opt-in) — Anonymous mood circles or shared (anonymized) insights.
-Visualizations — Beautiful charts, mood calendar, word clouds from entries.
-Reminders & Streaks — Gentle notifications, streak rewards.
-Multi-language & Accessibility — Voice input/output.
-Offline-first — PWA that syncs when online.
-Export & Privacy — Full data export, end-to-end encryption option.
+- [Authentication](docs/authentication.md), [database](docs/database.md), and [journal API](docs/journal-api.md)
+- [Dashboard API](docs/dashboard-api.md) and [analytics](docs/analytics.md)
+- [Journal AI analysis](docs/journal-analysis.md), [weekly reflections](docs/weekly-reflection.md), and [music recommendations](docs/music-recommendations.md)
+- [Draft storage](docs/local-journal-drafts.md), [sync queue](docs/journal-sync.md), and [conflict handling](docs/journal-conflicts.md)
+- [JSON export format](docs/data/export-format.md), [account deletion](docs/data/account-deletion.md), and [security audit events](docs/data/security-audit.md)
+- [Rate limiting](docs/rate-limiting.md), [Redis](docs/redis.md), and [analytics caching](docs/analytics-cache.md)
