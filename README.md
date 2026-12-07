@@ -17,16 +17,16 @@ The core application is implemented, including offline journal mutations, server
 
 ## Stack and architecture
 
-| Area                  | Implementation                                                         |
-| --------------------- | ---------------------------------------------------------------------- |
-| Application           | Next.js App Router, React, strict TypeScript                           |
-| UI                    | Tailwind CSS, CSS Modules, CSS variables, Lucide icons                 |
-| Forms and data        | Zod, React Hook Form, TanStack Query, Recharts                         |
-| Persistence           | PostgreSQL, Prisma, Dexie/IndexedDB                                    |
-| Authentication        | Auth.js, scrypt password hashing, server-backed session revocation     |
-| Encryption            | Authenticated application-level encryption; AWS KMS in production      |
-| Optional acceleration | Redis analytics caching and rate-limit denial caching                  |
-| Quality               | ESLint, Stylelint, Prettier, Vitest, React Testing Library, Playwright |
+| Area                  | Implementation                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| Application           | Next.js App Router, React, strict TypeScript                                             |
+| UI                    | Tailwind CSS, CSS Modules, CSS variables, Lucide icons                                   |
+| Forms and data        | Zod, React Hook Form, TanStack Query, Recharts                                           |
+| Persistence           | PostgreSQL, Prisma, Dexie/IndexedDB                                                      |
+| Authentication        | Auth.js, scrypt password hashing, server-backed session revocation                       |
+| Encryption            | Authenticated application-level encryption; secret key or optional AWS KMS in production |
+| Optional acceleration | Redis analytics caching and rate-limit denial caching                                    |
+| Quality               | ESLint, Stylelint, Prettier, Vitest, React Testing Library, Playwright                   |
 
 ```text
 src/
@@ -117,7 +117,18 @@ Run integration and browser suites sequentially; both use port `3200`. To use an
 
 Deploy as a Next.js server with PostgreSQL; static export is not supported. Build with `npm ci`, `npm run prisma:generate`, and `npm run build`; apply `npm run prisma:deploy` as a release step, then run `npm run start`.
 
-At runtime, configure `DATABASE_URL`, `AUTH_SECRET`, the public HTTPS `AUTH_URL`, and production encryption settings: `JOURNAL_KEY_PROVIDER=aws-kms`, a stable `JOURNAL_ENCRYPTION_ENV`, `AWS_REGION`, and `JOURNAL_KMS_KEY_ID`. The server's AWS identity needs the documented KMS permissions. Production rejects the development key provider. The current Compose configuration is local infrastructure, not a production deployment template.
+At runtime, configure `DATABASE_URL`, `AUTH_SECRET`, the public HTTPS `AUTH_URL`, and production encryption settings. No AWS account is required:
+
+```dotenv
+JOURNAL_KEY_PROVIDER=secret-key
+JOURNAL_ENCRYPTION_ENV=vibejournal-production
+JOURNAL_SECRET_WRAPPING_KEY=<base64-encoded 32-byte secret>
+JOURNAL_DATA_KEY_VERSION=1
+```
+
+Generate the wrapping secret once with `openssl rand -base64 32`, store it in your hosting provider's server-only secrets, and keep a separate secure backup. Preserve both the secret and environment identifier across deployments. Losing either can make existing journals unreadable. Do not commit the secret or expose it through `NEXT_PUBLIC_*`. Redis and AI can remain unset.
+
+AWS KMS remains optional: use `JOURNAL_KEY_PROVIDER=aws-kms` with `AWS_REGION`, `JOURNAL_KMS_KEY_ID`, and an AWS identity with the documented permissions. Production still rejects the development provider. These instructions assume a fresh database: changing providers does not migrate existing encrypted data. See [key operations](docs/architecture/journal-encryption-operations.md) before any cutover or rotation. The current Compose configuration is local infrastructure, not a production deployment template.
 
 Known follow-ups:
 

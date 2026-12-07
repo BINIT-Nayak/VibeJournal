@@ -9,19 +9,32 @@ export interface KeyWrapper {
   ): Promise<{ plaintext: Buffer; wrapped: string; wrappingKeyId: string }>;
   unwrap(wrapped: string, wrappingKeyId: string, context: KeyContext): Promise<Buffer>;
 }
-function developmentKey() {
-  if (process.env.NODE_ENV === "production" || process.env.JOURNAL_KEY_PROVIDER !== "development")
+function localWrappingKey(provider: "development" | "secret-key") {
+  if (
+    process.env.JOURNAL_KEY_PROVIDER !== provider ||
+    (provider === "development" && process.env.NODE_ENV === "production")
+  )
     throw new KeyAccessError();
-  const encoded = process.env.JOURNAL_DEVELOPMENT_WRAPPING_KEY ?? "";
+  const encoded =
+    (provider === "secret-key"
+      ? process.env.JOURNAL_SECRET_WRAPPING_KEY
+      : process.env.JOURNAL_DEVELOPMENT_WRAPPING_KEY) ?? "";
   const key = Buffer.from(encoded, "base64");
-  if (key.length !== 32 || key.toString("base64") !== encoded) throw new KeyAccessError();
+  if (key.length !== 32 || key.toString("base64") !== encoded) {
+    key.fill(0);
+    throw new KeyAccessError();
+  }
   return key;
 }
 export function keyWrapper(): KeyWrapper {
-  if (process.env.JOURNAL_KEY_PROVIDER === "development") {
+  const provider = process.env.JOURNAL_KEY_PROVIDER;
+  if (provider === "development" || provider === "secret-key") {
+    // Validate even when callers subsequently use a cached data key.
+    localWrappingKey(provider).fill(0);
+    const keyId = provider === "development" ? "development-v1" : "secret-key-v1";
     return {
       async generate(context) {
-        const wrapping = developmentKey(),
+        const wrapping = localWrappingKey(provider),
           nonce = randomBytes(12),
           plaintext = randomBytes(32);
         try {
@@ -30,7 +43,7 @@ export function keyWrapper(): KeyWrapper {
           const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
           return {
             plaintext,
-            wrappingKeyId: "development-v1",
+            wrappingKeyId: keyId,
             wrapped: Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString("base64"),
           };
         } catch {
@@ -41,11 +54,12 @@ export function keyWrapper(): KeyWrapper {
         }
       },
       async unwrap(wrapped, wrappingKeyId, context) {
-        const wrapping = developmentKey();
+        const wrapping = localWrappingKey(provider);
         try {
-          if (wrappingKeyId !== "development-v1") throw new KeyAccessError();
+          if (wrappingKeyId !== keyId) throw new KeyAccessError();
           const value = Buffer.from(wrapped, "base64");
-          if (value.length !== 60) throw new KeyAccessError();
+          if (value.length !== 60 || value.toString("base64") !== wrapped)
+            throw new KeyAccessError();
           const decipher = createDecipheriv("aes-256-gcm", wrapping, value.subarray(0, 12));
           decipher.setAAD(Buffer.from(JSON.stringify(context)));
           decipher.setAuthTag(value.subarray(12, 28));

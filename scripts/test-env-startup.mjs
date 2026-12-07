@@ -75,10 +75,18 @@ await run(
     JOURNAL_KEY_PROVIDER: "development",
     JOURNAL_DEVELOPMENT_WRAPPING_KEY: Buffer.alloc(32, 3).toString("base64"),
   },
-  "Production requires aws-kms"
+  "Production requires secret-key or aws-kms"
 );
 await run({ NEXT_PUBLIC_AUTH_SECRET: secret }, "NEXT_PUBLIC_AUTH_SECRET");
 await run({});
+const secretConfig = {
+  JOURNAL_KEY_PROVIDER: "secret-key",
+  JOURNAL_SECRET_WRAPPING_KEY: Buffer.alloc(32, 9).toString("base64"),
+  AWS_REGION: "",
+  JOURNAL_KMS_KEY_ID: "",
+};
+await run({ ...secretConfig, JOURNAL_SECRET_WRAPPING_KEY: "" }, "JOURNAL_SECRET_WRAPPING_KEY");
+await run(secretConfig);
 console.log(
-  "PASS: next start rejects four invalid configurations before readiness, redacts values, and serves with valid runtime configuration."
+  "PASS: next start rejects five invalid configurations before readiness, redacts values, and serves with valid runtime configuration."
 );

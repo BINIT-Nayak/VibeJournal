@@ -61,8 +61,9 @@ export const serverEnvSchema = z
         (value) => value.trim() === value && value.trim().length > 0,
         "Required stable environment identifier without surrounding whitespace."
       ),
-    JOURNAL_KEY_PROVIDER: z.enum(["development", "aws-kms"]),
+    JOURNAL_KEY_PROVIDER: z.enum(["development", "secret-key", "aws-kms"]),
     JOURNAL_DEVELOPMENT_WRAPPING_KEY: optionalText,
+    JOURNAL_SECRET_WRAPPING_KEY: optionalText,
     AWS_REGION: optionalText,
     JOURNAL_KMS_KEY_ID: optionalText,
     JOURNAL_KMS_PREVIOUS_KEY_IDS: optionalText,
@@ -84,19 +85,23 @@ export const serverEnvSchema = z
       if (!env.AI_JOURNAL_MODEL)
         issue("AI_JOURNAL_MODEL", "Required when AI_JOURNAL_PROVIDER=anthropic.");
     }
-    if (env.JOURNAL_KEY_PROVIDER === "development") {
-      if (env.NODE_ENV === "production")
+    if (env.JOURNAL_KEY_PROVIDER !== "aws-kms") {
+      const field =
+        env.JOURNAL_KEY_PROVIDER === "secret-key"
+          ? "JOURNAL_SECRET_WRAPPING_KEY"
+          : "JOURNAL_DEVELOPMENT_WRAPPING_KEY";
+      if (env.NODE_ENV === "production" && env.JOURNAL_KEY_PROVIDER === "development")
         issue(
           "JOURNAL_KEY_PROVIDER",
-          "Production requires aws-kms; development keys are not allowed."
+          "Production requires secret-key or aws-kms; development keys are not allowed."
         );
-      const encoded = env.JOURNAL_DEVELOPMENT_WRAPPING_KEY ?? "";
+      const encoded = env[field] ?? "";
       const bytes = Buffer.from(encoded, "base64");
       const valid = bytes.length === 32 && bytes.toString("base64") === encoded;
       bytes.fill(0);
       if (!valid)
         issue(
-          "JOURNAL_DEVELOPMENT_WRAPPING_KEY",
+          field,
           "Required canonical base64-encoded 32-byte key; generate with openssl rand -base64 32."
         );
     } else {

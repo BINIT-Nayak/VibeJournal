@@ -1,6 +1,6 @@
 # Journal encryption implementation and operations
 
-The selected production provider is AWS KMS. The server uses AES-256-GCM with a
+Production supports a hosting secret key or optional AWS KMS. The server uses AES-256-GCM with a
 fresh 96-bit nonce and 128-bit authentication tag. A versioned envelope binds the
 environment, owner, purpose, record ID, content revision and data-key ID as
 authenticated additional data. Invalid envelopes, unavailable keys and failed
@@ -15,13 +15,40 @@ are encrypted too. Analytics Redis bodies use a new encrypted v2 namespace.
 Mood, energy, sleep, exercise, categorical emotions, timestamps and relationships
 remain queryable. Authorized responses still contain decrypted text.
 
-Per-user, per-purpose data keys are wrapped by KMS and stored in PostgreSQL.
+Per-user, per-purpose data keys are wrapped by the selected provider and stored in PostgreSQL.
 Unwrapped keys are cached for up to five minutes, with at most 200 entries per
 process. Cache eviction clears key buffers on a best-effort basis; JavaScript
 cannot guarantee memory erasure. A KMS outage can leave already cached keys usable
 until expiration. New access without a usable key fails closed.
 
 ## Production configuration
+
+### Secret-key provider (no AWS account)
+
+Set `JOURNAL_KEY_PROVIDER=secret-key`, a stable `JOURNAL_ENCRYPTION_ENV`, and
+`JOURNAL_SECRET_WRAPPING_KEY` to a canonical base64-encoded 32-byte key generated
+once with `openssl rand -base64 32`. Keep `JOURNAL_DATA_KEY_VERSION=1` initially.
+Store the key in server-only hosting secrets and a separate secure backup.
+AWS settings and credentials are unnecessary for this provider.
+
+The provider wraps data keys using AES-256-GCM with random nonces and authenticated
+context (environment, owner, purpose, version). The wrapping key stays outside the
+database, but is accessible to the application process. Unlike KMS, this mode does
+not provide a separate key-service permission boundary or KMS audit trail.
+
+Keep the key and environment identifier unchanged across restarts and deployments.
+Losing the key makes stored journals unreadable. Restore drills must recover both
+the database and the original secret. This provider currently supports one wrapping
+key; replacing it is not rotation. A coordinated rewrap migration is required before
+changing it. Increasing `JOURNAL_DATA_KEY_VERSION` alone does not rotate that secret.
+
+Existing data is not automatically migrated between development, secret-key, and KMS
+providers. Stored provider IDs are checked and mismatches fail closed. Use this setup
+with a fresh database; keep existing provider credentials and environment intact until
+a separately planned and verified data migration is complete. The backfill below is
+for legacy plaintext content, not for switching already encrypted data between providers.
+
+### Optional AWS KMS provider
 
 Set these server-only variables (never NEXT_PUBLIC):
 

@@ -102,6 +102,65 @@ console.log(
   "Encryption tests passed: round trips, random nonces, tampering, context binding, malformed data, wrong/missing keys, sanitized failures, production development-key rejection."
 );
 
+// Production secret-key provider needs no AWS configuration.
+process.env.JOURNAL_KEY_PROVIDER = "secret-key";
+delete process.env.AWS_REGION;
+delete process.env.JOURNAL_KMS_KEY_ID;
+const productionSecret = randomBytes(32).toString("base64");
+process.env.JOURNAL_SECRET_WRAPPING_KEY = productionSecret;
+const local = keyWrapper();
+const localResult = await local.generate(wrappingContext);
+assert.equal(localResult.wrappingKeyId, "secret-key-v1");
+assert.deepEqual(
+  await local.unwrap(localResult.wrapped, localResult.wrappingKeyId, wrappingContext),
+  localResult.plaintext
+);
+assert.notEqual((await local.generate(wrappingContext)).wrapped, localResult.wrapped);
+for (const field of Object.keys(wrappingContext)) {
+  await assert.rejects(
+    local.unwrap(localResult.wrapped, localResult.wrappingKeyId, {
+      ...wrappingContext,
+      [field]: "other",
+    }),
+    EncryptionError
+  );
+}
+for (const offset of [0, 12, 28]) {
+  const tampered = Buffer.from(localResult.wrapped, "base64");
+  tampered[offset] ^= 1;
+  await assert.rejects(
+    local.unwrap(tampered.toString("base64"), localResult.wrappingKeyId, wrappingContext),
+    EncryptionError
+  );
+}
+for (const keyId of ["development-v1", "unapproved-key"]) {
+  await assert.rejects(local.unwrap(localResult.wrapped, keyId, wrappingContext), EncryptionError);
+}
+for (const malformed of ["", "invalid", localResult.wrapped + "="]) {
+  await assert.rejects(
+    local.unwrap(malformed, localResult.wrappingKeyId, wrappingContext),
+    EncryptionError
+  );
+}
+process.env.JOURNAL_SECRET_WRAPPING_KEY = randomBytes(32).toString("base64");
+await assert.rejects(
+  local.unwrap(localResult.wrapped, localResult.wrappingKeyId, wrappingContext),
+  EncryptionError
+);
+for (const invalid of ["", "secret-value-not-to-log", Buffer.alloc(31).toString("base64")]) {
+  process.env.JOURNAL_SECRET_WRAPPING_KEY = invalid;
+  assert.throws(() => keyWrapper(), EncryptionError);
+  await assert.rejects(local.generate(wrappingContext), EncryptionError);
+}
+process.env.JOURNAL_SECRET_WRAPPING_KEY = productionSecret;
+assert.deepEqual(
+  await keyWrapper().unwrap(localResult.wrapped, localResult.wrappingKeyId, wrappingContext),
+  localResult.plaintext
+);
+console.log(
+  "Production secret-key tests passed: AWS-free round trip, tampering, context binding, provider isolation, malformed/wrong/missing keys, restart-compatible reads."
+);
+
 // Exercise the real AWS adapter with the SDK transport replaced; no AWS account is contacted.
 const { KMSClient, GenerateDataKeyCommand, DecryptCommand } = await import("@aws-sdk/client-kms");
 const originalSend = KMSClient.prototype.send;

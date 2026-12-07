@@ -89,7 +89,7 @@ REDIS_URL=redis://redis:6379
 AUTH_URL=https://your-public-app.example
 ```
 
-Inside a container, `localhost` refers to that container. Use service DNS names and internal ports, not host-published ports. Keep `AUTH_URL` as the public browser-facing origin, not the internal service address. Configure `AUTH_SECRET`, `JOURNAL_KEY_PROVIDER=aws-kms`, a stable deployment-specific `JOURNAL_ENCRYPTION_ENV`, AWS region/KMS key, and service-role permissions at runtime. Do not bake `.env` files, keys, or credentials into images; `.dockerignore` excludes them and local build artifacts.
+Inside a container, `localhost` refers to that container. Use service DNS names and internal ports, not host-published ports. Keep `AUTH_URL` as the public browser-facing origin, not the internal service address. Configure `AUTH_SECRET`, `JOURNAL_KEY_PROVIDER=secret-key`, a stable deployment-specific `JOURNAL_ENCRYPTION_ENV`, and `JOURNAL_SECRET_WRAPPING_KEY` (or optional AWS KMS settings) at runtime. Do not bake `.env` files, keys, or credentials into images; `.dockerignore` excludes them and local build artifacts.
 
 A future app service can wait for `postgres` with `depends_on: condition: service_healthy`; Redis should remain optional for application correctness. Run `prisma migrate deploy` as a release job before serving traffic. Use deployment secrets, authenticated/TLS database and Redis connections where appropriate, private networking, and database backups instead of exposing these local development defaults. No Next.js container or Dockerfile is needed for the current host-based workflow.
 

@@ -136,3 +136,32 @@ checks++;
 console.log(
   `PASS: ${checks} environment validation cases; required settings, provider dependencies, typed coercion, public allowlist, and value redaction.`
 );
+
+const secretProduction = {
+  ...fixture,
+  NODE_ENV: "production",
+  JOURNAL_KEY_PROVIDER: "secret-key",
+  JOURNAL_SECRET_WRAPPING_KEY: Buffer.alloc(32, 9).toString("base64"),
+  JOURNAL_DEVELOPMENT_WRAPPING_KEY: undefined,
+};
+assert.equal(parseServerEnv(secretProduction).JOURNAL_KEY_PROVIDER, "secret-key");
+for (const invalid of [
+  undefined,
+  "",
+  "DO_NOT_ECHO_SECRET",
+  Buffer.alloc(31).toString("base64"),
+  secretProduction.JOURNAL_SECRET_WRAPPING_KEY + "=",
+]) {
+  assert.throws(
+    () => parseServerEnv({ ...secretProduction, JOURNAL_SECRET_WRAPPING_KEY: invalid }),
+    (error) => {
+      assert.ok(error.message.includes("JOURNAL_SECRET_WRAPPING_KEY"));
+      assert.ok(!error.message.includes("DO_NOT_ECHO_SECRET"));
+      assert.ok(!error.message.includes(secretProduction.JOURNAL_SECRET_WRAPPING_KEY));
+      return true;
+    }
+  );
+}
+console.log(
+  "PASS: production secret-key configuration without AWS; missing/malformed secrets rejected and redacted."
+);

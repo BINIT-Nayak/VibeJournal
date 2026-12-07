@@ -14,8 +14,9 @@ Client code can import `publicEnv` from `@/lib/env/public`. Its allowlist is cur
 | `AUTH_SECRET`            | At least 32 characters, no surrounding whitespace; generate randomly                                    |
 | `AUTH_URL`               | HTTP(S) browser-facing origin without credentials, path, query, or fragment                             |
 | `JOURNAL_ENCRYPTION_ENV` | Stable nonblank identifier, at most 80 characters                                                       |
-| `JOURNAL_KEY_PROVIDER`   | `development` or `aws-kms`                                                                              |
+| `JOURNAL_KEY_PROVIDER`   | `development`, `secret-key`, or `aws-kms`                                                               |
 | Development provider     | Requires a canonical base64 32-byte `JOURNAL_DEVELOPMENT_WRAPPING_KEY`; forbidden in production         |
+| Secret-key provider      | Requires canonical base64 32-byte `JOURNAL_SECRET_WRAPPING_KEY`; supported in production without AWS    |
 | AWS KMS provider         | Requires `AWS_REGION` and `JOURNAL_KMS_KEY_ID`; credentials come from the SDK's normal credential chain |
 
 `AUTH_URL=http://localhost:3000` is appropriate for the default local server. A production deployment uses its public origin. Generate secrets with the commands in `.env.example`; preserve existing encryption keys.
@@ -42,7 +43,7 @@ Invalid VibeJournal environment configuration:
 Check .env.example and restart the server.
 ```
 
-Production builds deliberately do not require server deployment secrets. Supply them when starting the server or container; the startup checks then run. The development provider in `.env.example` is valid for `npm run dev`, but deliberately fails `npm run start`. Configure AWS KMS for production; there is no skip-validation switch.
+Production builds deliberately do not require server deployment secrets. Supply them when starting the server or container; the startup checks then run. The development provider in `.env.example` is valid for `npm run dev`, but deliberately fails `npm run start`. Configure `secret-key` with `JOURNAL_SECRET_WRAPPING_KEY`, or optional AWS KMS, for production; there is no skip-validation switch.
 
 Next.js loads `.env*` before configuration validation. `.env.local` overrides `.env`, and explicit shell/container environment overrides files. Prisma CLI is separate and still reads its own configuration; see [local infrastructure](local-infrastructure.md).
 
