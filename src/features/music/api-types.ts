@@ -1,3 +1,4 @@
+import type { TrackMetadata } from "./track-metadata";
 import type { MusicPreferences } from "./preferences";
 import type { MusicCriteria, MusicEmotion, MusicIntent } from "./schemas";
 
@@ -14,7 +15,15 @@ export type MusicSource = {
   primaryEmotion: MusicEmotion | null;
   recordedAt: string;
 } | null;
-export type MusicTrack = { id: string; title: string; artist: string; url: string; reason: string };
+export type MusicTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  url: string;
+  reason: string;
+  durationMs?: number;
+  metadata?: TrackMetadata;
+};
 export type MusicRecommendations = {
   criteria: MusicCriteria;
   tracks: MusicTrack[];

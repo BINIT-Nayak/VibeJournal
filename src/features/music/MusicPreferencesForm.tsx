@@ -72,9 +72,10 @@ export function MusicPreferencesForm({ userId }: { userId: string }) {
         five of each and three preferred languages.
       </p>
       <p>
-        Language choices guide searches; iTunes does not provide a reliable track-language field, so
-        a language match cannot be guaranteed. Unclassified genres are omitted when you exclude
-        genres.
+        Language choices guide searches. When source metadata is available, known language
+        mismatches are excluded; tracks without language metadata remain labeled unknown.
+        Instrumental tracks can match any language preference. Unclassified genres are omitted when
+        you exclude genres.
       </p>
       {query.isPending ? (
         <p role="status">Loading music preferences…</p>

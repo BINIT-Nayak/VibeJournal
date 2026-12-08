@@ -118,8 +118,9 @@ are sent to the catalog. US catalog results may differ from local availability.
 The adapter validates result metadata, deduplicates IDs, and permits only HTTPS
 links on music.apple.com or itunes.apple.com. No audio or artwork is embedded.
 
-These are search-based suggestions. Each track explains the search direction and
-explicitly states that tempo/energy were not measured. The app does not claim
+Catalog search supplies candidates. Optional public metadata enrichment now ranks
+matched recordings by provider-reported tempo, energy, positivity and instrumentalness.
+Each card distinguishes sourced attributes from unknown values. The app does not claim
 exact audio-feature matches or therapeutic benefits. Missing history, missing
 energy, no selection, loading, empty catalog results, and provider errors have
 separate UI states with retry where appropriate. Failed requests never fabricate
@@ -158,7 +159,8 @@ The iTunes adapter applies these rules:
   When exclusions exist, missing or unrecognized genre labels are omitted rather
   than assumed safe. This depends on catalog metadata, not audio analysis.
 - Every preferred language contributes a bounded search (up to three). Language
-  terms bias retrieval; they do not verify the language sung. The provider's lang
+  terms bias retrieval; they do not verify the language sung. The enrichment stage
+  additionally removes known mismatches using MusicBrainz work-language metadata. The provider's lang
   parameter controls response localization, so it is not used as a track-language
   filter. This limitation is disclosed in Settings and recommendation notes.
 - Explicit=false requests explicit=No and filters responses again, accepting only
@@ -169,3 +171,50 @@ The iTunes adapter applies these rules:
 No new provider credentials or AI calls are involved. Run npm run test:music,
 npm run test:music-provider and npm run test:music-preferences for domain,
 filter/ranking, persistence, validation and user-isolation checks.
+
+## Free metadata enrichment
+
+Enabled by default; set `MUSIC_METADATA_ENABLED=0` to keep catalog-only suggestions.
+No new account, API key, AI call, database migration, or audio upload is required.
+The original genre/explicit-content filters run before enrichment and are never relaxed.
+
+- **Audio:** ReccoBeats title search followed by a recording's audio-features endpoint.
+  Matching requires normalized title and full artist credit plus duration within 1.5 seconds.
+  Version words are retained. Ambiguous recordings are rejected, except duplicate editions
+  sharing one ISRC. Features must have valid numeric ranges and the expected recording ID.
+- **Language:** MusicBrainz recording search and its linked performance work. The same
+  title/artist/duration requirements apply. Exactly one matching recording and one performance
+  relationship are required. Unknown/multiple-language markers, medleys and ambiguous matches
+  stay unknown. Explicit instrumental performance labels take precedence over the original
+  work's language. These are community-reported work labels, not direct lyric verification.
+- **Ranking:** preferred-language matches and source-labeled instrumentals come first.
+  Known language mismatches are removed. Unknown-language tracks remain clearly labeled.
+  Among equally language-compatible candidates, smaller distance from requested tempo,
+  energy and positivity ranks first, with an instrumental preference for calm/focus.
+  Missing audio attributes rank after available ones; ties preserve catalog order.
+  This distance is not a confidence score or a prediction of emotional benefit.
+
+Only public track names/artists/recording IDs are sent to metadata services. Raw journal
+content, account IDs, mood scores and energy scores are not sent. MusicBrainz receives the
+public HTTPS `AUTH_URL` as the application's identifying URL; its lookup is skipped when
+that URL is unavailable. Its public API is free for non-commercial use; review its service
+terms before commercial deployment. ReccoBeats currently offers a free unauthenticated API.
+
+Enrichment has a 15-second total budget, individual network requests time out after 3.5
+seconds, and results fall back to unknown on failures. Request starts are spaced by at least
+1.1 seconds for MusicBrainz and 250 ms for ReccoBeats per process. HTTP 429/503 responses
+trigger a bounded cooldown honoring Retry-After. Public metadata is cached in memory
+(up to 500 records; 24 hours for complete metadata, 10 minutes for partial or missing data).
+This limiter is designed for the current single-instance Render deployment. Multiple
+processes behind one outbound IP require shared throttling to meet MusicBrainz's IP limit.
+
+Coverage is intentionally incomplete. Title/artist/duration matching is conservative but
+not identity proof, provider tempo estimates can be half/double time, work language can
+differ from a particular performance, and emotional fit remains subjective. No metadata
+is fabricated when a source is unavailable. At most six already-filtered catalog candidates
+are enriched; empty results after language filtering remain empty.
+
+Sources: [ReccoBeats API](https://reccobeats.com/docs/documentation/introduction),
+[ReccoBeats data provenance](https://reccobeats.com/docs/documentation/terms-of-service),
+[MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API), and
+[MusicBrainz work languages](https://musicbrainz.org/doc/How_to_Use_Works).

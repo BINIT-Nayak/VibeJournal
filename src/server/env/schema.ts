@@ -47,6 +47,7 @@ export const serverEnvSchema = z
       .refine((value) => value === value.trim(), "Must not have surrounding whitespace."),
     AUTH_URL: origin,
     REDIS_URL: z.preprocess(blankToUndefined, urlWithProtocols(["redis:", "rediss:"]).optional()),
+    MUSIC_METADATA_ENABLED: z.preprocess(blankToUndefined, z.enum(["0", "1"]).default("1")),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
     AI_JOURNAL_PROVIDER: z.preprocess(blankToUndefined, z.literal("anthropic").optional()),

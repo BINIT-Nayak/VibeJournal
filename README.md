@@ -136,7 +136,7 @@ Known follow-ups:
 - The legacy settings/profile path still loads full journal history; it should move to a server aggregate endpoint.
 - Redis invalidation can be missed during an outage, allowing stale analytics after recovery until the five-minute cache TTL expires.
 - Google-account email changes require a future verified linking flow and are currently rejected.
-- Music suggestions are catalog searches, not verified audio-feature matches. Language preferences guide searches but cannot guarantee track language; Spotify playlist creation is not implemented.
+- Music candidates are enriched with free ReccoBeats audio estimates and MusicBrainz language metadata when conservatively matched. Coverage and emotional fit are not guaranteed; unknown attributes remain labeled. Spotify playlist creation is not implemented.
 - Offline support is local drafts and mutation replay, not a complete offline application shell. Attachment metadata does not provide durable media uploads.
 
 The [prioritized engineering review](docs/engineering-review.md) records fixed issues and remaining architectural/query work.

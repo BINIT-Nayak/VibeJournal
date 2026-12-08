@@ -133,7 +133,7 @@ try {
   const tracks = await adapter.recommend(criteria);
   assert.equal(tracks.length, 1);
   assert.equal(tracks[0].title, "Quiet Track");
-  assert.match(tracks[0].reason, /not verified/);
+  assert.match(tracks[0].reason, /search for your calm intent/);
   assert.deepEqual(
     await createItunesProvider(async () => Response.json({ results: [] })).recommend(criteria),
     []

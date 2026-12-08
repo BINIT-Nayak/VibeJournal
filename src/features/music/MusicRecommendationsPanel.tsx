@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useId } from "react";
+import { TrackEvidence } from "./TrackEvidence";
+import { Disc3 } from "lucide-react";
+import { MusicDirection, intentVisuals } from "./MusicDirection";
 import { musicIntentLabels } from "./api-types";
 import type { MusicIntent } from "./schemas";
 import { useMusic } from "./use-music";
@@ -59,7 +62,16 @@ export function MusicRecommendationsPanel({
                     checked={selection?.intent === intent}
                     onChange={() => select(intent, selection?.energy)}
                   />
-                  {musicIntentLabels[intent]}
+                  <span className={styles.intentIcon} aria-hidden="true">
+                    {(() => {
+                      const Icon = intentVisuals[intent].Icon;
+                      return <Icon size={22} />;
+                    })()}
+                  </span>
+                  <span>
+                    <strong>{musicIntentLabels[intent]}</strong>
+                    <small>{intentVisuals[intent].caption}</small>
+                  </span>
                 </label>
               ))}
             </div>
@@ -88,8 +100,9 @@ export function MusicRecommendationsPanel({
           )}
           {!selection && (
             <p>
-              Choose an intent to find tracks. We send only general music search terms to the
-              catalog.
+              Choose an intent to find tracks. We send general search terms to the catalog and
+              public song titles and artists to metadata services, never your journal text or
+              scores.
             </p>
           )}
           {selection && <button onClick={clear}>Clear music choice</button>}
@@ -107,7 +120,11 @@ export function MusicRecommendationsPanel({
           )}
           {!recommendations.error && recommendations.data && (
             <>
-              <p>{recommendations.data.criteria.explanation}</p>
+              <MusicDirection criteria={recommendations.data.criteria} />
+              <details className={styles.explanation}>
+                <summary>Why this listening direction?</summary>
+                <p>{recommendations.data.criteria.explanation}</p>
+              </details>
               {!recommendations.data.tracks.length ? (
                 <p>
                   No tracks found for this direction and your preferences. Try another intent,
@@ -117,9 +134,20 @@ export function MusicRecommendationsPanel({
                 <ul className={styles.tracks}>
                   {recommendations.data.tracks.slice(0, compact ? 2 : 6).map((track) => (
                     <li key={track.id}>
-                      <h3>{track.title}</h3>
-                      <p>{track.artist}</p>
-                      <p>{track.reason}</p>
+                      <div className={styles.trackHeading}>
+                        <span className={styles.recordArt} aria-hidden="true">
+                          <Disc3 size={44} strokeWidth={1.2} />
+                        </span>
+                        <div>
+                          <h3>{track.title}</h3>
+                          <p>{track.artist}</p>
+                        </div>
+                      </div>
+                      <TrackEvidence track={track} criteria={recommendations.data!.criteria} />
+                      <details className={styles.explanation}>
+                        <summary>Why this track?</summary>
+                        <p>{track.reason}</p>
+                      </details>
                       <a href={track.url} target="_blank" rel="noreferrer">
                         Open on {recommendations.data!.provider} (new tab)
                       </a>

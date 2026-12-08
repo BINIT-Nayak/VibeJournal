@@ -23,6 +23,8 @@ Client code can import `publicEnv` from `@/lib/env/public`. Its allowlist is cur
 
 ## Optional integrations
 
+- Music metadata enrichment defaults to enabled. `MUSIC_METADATA_ENABLED=0` disables the extra public lookups. No API keys are required. MusicBrainz uses the HTTPS `AUTH_URL` as the identifying app URL; without it, language stays unknown. See [music metadata](music-recommendations.md#free-metadata-enrichment) for coverage and service limits.
+
 - Redis may be absent/blank; when supplied, its URL must use `redis:` or `rediss:`. Network outages still use the application's existing fallbacks.
 - Google login requires both client ID and secret, or neither.
 - AI stays disabled when `AI_JOURNAL_PROVIDER` is blank. Selecting `anthropic` requires an API key and model. The timeout is an integer from 1,000 to 120,000 ms, defaulting to 30,000.

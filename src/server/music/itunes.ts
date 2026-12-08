@@ -7,6 +7,7 @@ import { MusicProviderError, type MusicProvider } from "./provider";
 const trackSchema = z.object({
   kind: z.literal("song"),
   trackId: z.number().int().positive(),
+  trackTimeMillis: z.number().int().positive().optional(),
   trackName: z.string().min(1).max(500),
   artistName: z.string().min(1).max(500),
   primaryGenreName: z.string().max(100).optional(),
@@ -123,11 +124,12 @@ export function createItunesProvider(fetcher: typeof fetch = fetch): MusicProvid
             return [
               {
                 favorite,
+                durationMs: track.trackTimeMillis,
                 id: String(track.trackId),
                 title: track.trackName,
                 artist: track.artistName,
                 url: track.trackViewUrl,
-                reason: `Found in a “${query}” search for your ${criteria.intent} intent.${favorite ? " Its catalog genre matches a favorite." : ""} Tempo, energy and language are not verified for this track.`,
+                reason: `Found in a “${query}” search for your ${criteria.intent} intent.${favorite ? " Its catalog genre matches a favorite." : ""}`,
               },
             ];
           })
@@ -141,6 +143,7 @@ export function createItunesProvider(fetcher: typeof fetch = fetch): MusicProvid
             artist: track.artist,
             url: track.url,
             reason: track.reason,
+            durationMs: track.durationMs,
           }));
       } catch {
         throw new MusicProviderError();

@@ -37,13 +37,19 @@
 }
 
 .choices label {
-  align-items: center;
+  align-items: flex-start;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
+  cursor: pointer;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 44px;
   padding: 10px;
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease;
 }
 
 .panel button,
@@ -96,4 +102,320 @@
 .note {
   color: var(--muted);
   font-size: 13px;
+}
+
+.evidence {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 12px 0;
+}
+
+.evidence summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badges span {
+  align-items: center;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: inline-flex;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.choices label:has(input:checked) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-color: var(--accent-strong);
+}
+
+.choices label:hover {
+  transform: translateY(-2px);
+}
+
+.choices label > span:last-child {
+  flex: 1 1 120px;
+}
+
+.choices small {
+  color: var(--muted);
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.intentIcon {
+  color: var(--accent-strong);
+  display: inline-flex;
+}
+
+.direction {
+  background:
+    radial-gradient(
+      ellipse at top right,
+      color-mix(in srgb, var(--brand-lavender) 14%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin-top: 24px;
+  padding: 20px;
+}
+
+.directionHeading,
+.trackHeading {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.directionHeading h3,
+.directionHeading p,
+.trackHeading p {
+  margin: 0;
+}
+
+.directionHeading p,
+.trackHeading p {
+  color: var(--muted);
+}
+
+.directionIcon,
+.recordArt {
+  align-items: center;
+  background: color-mix(in srgb, var(--brand-lavender) 14%, var(--surface-strong));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--accent-strong);
+  display: inline-flex;
+  flex: 0 0 64px;
+  height: 64px;
+  justify-content: center;
+}
+
+.recordArt svg {
+  animation: record-arrive 900ms ease both;
+}
+
+.eyebrow {
+  color: var(--accent-strong);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.directionMetrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0;
+}
+
+.directionMetrics > div {
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+}
+
+.directionMetrics svg {
+  color: var(--accent-strong);
+  margin-bottom: 6px;
+}
+
+.directionMetrics strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.directionMetrics small,
+.directionMetrics span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.soundProfile {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.energyDial {
+  flex: 0 0 90px;
+  height: 90px;
+  position: relative;
+}
+
+.energyDial svg {
+  height: 100%;
+  width: 100%;
+}
+
+.energyDial > span {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  justify-content: center;
+  position: absolute;
+}
+
+.energyDial strong {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.energyDial small {
+  font-size: 12px;
+}
+
+.dialFill {
+  animation: energy-arrive 700ms ease both;
+}
+
+.soundNumbers {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.soundNumbers strong {
+  align-items: center;
+  color: var(--ink);
+  display: flex;
+  gap: 8px;
+}
+
+.soundNumbers svg {
+  flex-shrink: 0;
+}
+
+.soundNumbers small {
+  font-size: 13px;
+}
+
+.soundMeters {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.meterHeading,
+.meterEnds {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.meterHeading strong {
+  color: var(--ink);
+}
+
+.meterEnds {
+  font-size: 12px;
+}
+
+.soundTrack {
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  height: 10px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.soundTrack > span {
+  animation: meter-arrive 650ms ease both;
+  background: linear-gradient(90deg, var(--accent), var(--brand-lavender));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transform-origin: left;
+}
+
+.explanation {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.explanation summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+@keyframes record-arrive {
+  from {
+    transform: rotate(-50deg);
+  }
+
+  to {
+    transform: rotate(0);
+  }
+}
+
+@keyframes energy-arrive {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+@keyframes meter-arrive {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 580px) {
+  .directionMetrics,
+  .soundMeters {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .direction {
+    padding: 16px;
+  }
+
+  .soundProfile {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recordArt svg,
+  .dialFill,
+  .soundTrack > span {
+    animation: none;
+  }
+
+  .choices label {
+    transition: none;
+  }
+
+  .choices label:hover {
+    transform: none;
+  }
 }

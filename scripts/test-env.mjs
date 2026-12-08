@@ -70,6 +70,8 @@ const parsed = parseServerEnv({
   AI_JOURNAL_TIMEOUT_MS: undefined,
 });
 assert.equal(parsed.REDIS_URL, undefined);
+assert.equal(parsed.MUSIC_METADATA_ENABLED, "1");
+rejects({ MUSIC_METADATA_ENABLED: "yes" }, "MUSIC_METADATA_ENABLED");
 assert.equal(parsed.AI_JOURNAL_TIMEOUT_MS, 30000);
 assert.equal(parsed.JOURNAL_DATA_KEY_VERSION, 1);
 assert.equal(Object.isFrozen(parsed), true);

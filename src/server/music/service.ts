@@ -10,7 +10,7 @@ import {
 } from "../../features/music/schemas";
 import { recommendMusicCriteria } from "../../features/music/recommendation-service";
 import type { MusicSource, MusicRecommendations } from "../../features/music/api-types";
-import { createItunesProvider } from "./itunes";
+import { createEnrichedProvider } from "./enriched-provider";
 import type { MusicProvider } from "./provider";
 
 export const musicRequestSchema = z.strictObject({
@@ -38,7 +38,7 @@ export async function getMusicRecommendations(
   userId: string,
   input: unknown,
   signal?: AbortSignal,
-  provider: MusicProvider = createItunesProvider()
+  provider: MusicProvider = createEnrichedProvider()
 ): Promise<MusicRecommendations | null> {
   const request = musicRequestSchema.parse(input);
   const source = await getMusicSource(userId);
@@ -60,6 +60,6 @@ export async function getMusicRecommendations(
     criteria,
     tracks: await provider.recommend(criteria, signal),
     provider: "iTunes",
-    note: "Catalog search suggestions, not measured audio-feature matches. Language choices guide search but track language cannot be verified. Disliked genres and explicit exclusions use catalog labels; unverified exclusions are omitted. Availability may vary by region.",
+    note: "Audio attributes are provider estimates from ReccoBeats when a recording can be matched. Language labels come from MusicBrainz work metadata, not lyric analysis. Known language mismatches are omitted; unknowns remain labeled. Emotional fit is subjective. Catalog genre and explicit-content restrictions still apply. Availability may vary by region.",
   };
 }
