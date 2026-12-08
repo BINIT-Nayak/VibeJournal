@@ -41,7 +41,13 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
       });
       const result = await response.json().catch(() => null);
       if (response.status === 401) {
-        throw new Error("That email and password don't match. Please check them and try again.");
+        setError("root.server", {
+          type: "credentials",
+          message:
+            "We couldn't sign you in. Check your email and password, or create an account if you're new.",
+        });
+        submitting.current = false;
+        return;
       }
       if (!response.ok) {
         throw new Error(
@@ -118,6 +124,12 @@ export function LoginForm({ googleEnabled = false }: { googleEnabled?: boolean }
         {errors.root?.server && (
           <div className={styles.serverError} role="alert">
             {errors.root.server.message}
+            {errors.root.server.type === "credentials" && (
+              <>
+                {" "}
+                <Link href="/register">Create an account</Link>
+              </>
+            )}
           </div>
         )}
         <button className={styles.submit} disabled={busy} type="submit">

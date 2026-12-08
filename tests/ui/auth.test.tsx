@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LoginForm } from "@/features/auth/components/LoginPage/LoginForm";
 import { PasswordInput } from "@/features/auth/components/shared/PasswordInput";
@@ -29,7 +29,12 @@ describe("sign-in form", () => {
     expect(await screen.findByRole("button", { name: /Signing you in/ })).toBeDisabled();
     expect(screen.getByLabelText("Email address")).toBeDisabled();
     respond(new Response(JSON.stringify({ error: "Invalid credentials" }), { status: 401 }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("email and password don't match");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("create an account if you're new");
+    expect(within(alert).getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      "/register"
+    );
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(screen.getByLabelText("Email address")).toHaveValue("someone@example.invalid");
   });
