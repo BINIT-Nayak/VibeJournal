@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import {
   CartesianGrid,
   Line,
@@ -13,6 +15,14 @@ import type { DashboardResponse } from "./types";
 import { dateLabel } from "./chart-date";
 
 export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }) {
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setAnimate(!preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
   return (
     <ResponsiveContainer width="100%" height="100%" minWidth={0}>
       <LineChart
@@ -57,7 +67,8 @@ export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }
           dot={{ r: 4, fill: "var(--surface-strong)", strokeWidth: 2 }}
           activeDot={{ r: 6 }}
           connectNulls={false}
-          isAnimationActive={false}
+          isAnimationActive={animate}
+          animationDuration={800}
         />
       </LineChart>
     </ResponsiveContainer>

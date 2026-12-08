@@ -1,5 +1,6 @@
-.page > section {
-  margin-bottom: 20px;
+.content {
+  display: grid;
+  gap: 24px;
 }
 
 .range {
@@ -13,7 +14,7 @@
 .page button {
   background: var(--surface-strong);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--ink);
   cursor: pointer;
   font: inherit;
@@ -21,12 +22,168 @@
   padding: 8px 12px;
 }
 
-.page button {
-  margin: 8px;
+.page button:disabled {
+  cursor: default;
 }
 
-.range select:focus-visible,
-.page button:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 3px;
+.page .period {
+  margin: 0;
+}
+
+.grid,
+.heroGrid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.heroGrid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.grid > section,
+.heroGrid > section {
+  margin: 0;
+  min-width: 0;
+}
+
+.canvas {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted) 15%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+.sectionHeading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.kicker {
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 8px 12px;
+}
+
+.toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.toggle button[aria-pressed="true"] {
+  background: var(--accent-strong);
+  color: var(--background);
+}
+
+.details {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-top: 16px;
+  overflow-x: auto;
+  padding-top: 12px;
+}
+
+.details summary {
+  color: var(--accent-strong);
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+.growing {
+  align-items: center;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.growing span {
+  color: var(--muted);
+}
+
+.tags {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.tags > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.tags strong {
+  overflow-wrap: anywhere;
+}
+
+.tags small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tags meter {
+  display: block;
+  height: 18px;
+  margin: 6px 0;
+  width: 100%;
+}
+
+.tags meter::-webkit-meter-bar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.tags meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+
+.tags meter::-moz-meter-bar {
+  background: var(--accent);
+}
+
+.loading {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+  display: flex;
+  justify-content: center;
+  min-height: 300px;
+}
+
+@media (max-width: 900px) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }

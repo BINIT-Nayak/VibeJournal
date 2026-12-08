@@ -5,11 +5,19 @@ import Link from "next/link";
 import { MoodTrendChart } from "@/features/dashboard/MoodTrendChart";
 import { useQuery } from "@tanstack/react-query";
 import { analyticsRanges, type AnalyticsResponse } from "./types";
+import {
+  ComparisonBars,
+  ExerciseDonut,
+  InsightExplorer,
+  MoodHistogram,
+  SleepSnapshot,
+} from "./components/VisualPatterns";
 import styles from "@/features/dashboard/DashboardScreen.module.css";
 import pageStyles from "./AnalyticsScreen.module.css";
 
 export function AnalyticsScreen({ userId }: { userId: string }) {
   const [days, setDays] = useState("30");
+  const [metric, setMetric] = useState<"mood" | "energy">("mood");
   const { data, isPending, error, refetch, isFetching } = useQuery({
     queryKey: ["analytics", userId, days],
     queryFn: async ({ signal }): Promise<AnalyticsResponse> => {
@@ -27,7 +35,7 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
         <div>
           <p className={styles.eyebrow}>YOUR REFLECTIONS, IN CONTEXT</p>
           <h1>Your patterns over time</h1>
-          <p>Statistics from your recorded entries. Missing values stay unknown.</p>
+          <p>See your mood, movement and rest at a glance.</p>
         </div>
         <label className={pageStyles.range}>
           Date range{" "}
@@ -41,7 +49,9 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
         </label>
       </header>
       {isPending ? (
-        <p role="status">Loading analytics…</p>
+        <div className={pageStyles.loading} role="status">
+          Drawing your patterns…
+        </div>
       ) : error ? (
         <div role="alert">
           <p>{error.message}</p>
@@ -51,8 +61,8 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
         </div>
       ) : (
         data && (
-          <>
-            <p>
+          <div key={days} className={pageStyles.content}>
+            <p className={pageStyles.period}>
               {data.period.startDate} – {data.period.endDate} · UTC · {data.statistics.journalCount}{" "}
               reflections
             </p>
@@ -60,10 +70,7 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
               <section className={styles.checkIn} aria-labelledby="analytics-empty-heading">
                 <div>
                   <h2 id="analytics-empty-heading">Every pattern starts with a reflection</h2>
-                  <p>
-                    No entries in this date range yet. Write a little about today, or select a
-                    longer range to revisit earlier reflections.
-                  </p>
+                  <p>No entries in this range yet. Write about today or explore a longer range.</p>
                   <Link className={styles.primary} href="/journal/new">
                     Write a reflection
                   </Link>
@@ -74,23 +81,20 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
                   )}
                 </div>
               </section>
-            ) : data.statistics.moodTrend.filter((day) => day.journalCount > 0).length < 5 ? (
-              <section className={styles.panel} aria-labelledby="analytics-growing-heading">
-                <h2 id="analytics-growing-heading">Your history is taking shape</h2>
-                <p>
-                  A few reflections are a starting point, not a reliable pattern. Keep checking in
-                  at your own pace. Add sleep, exercise and energy when you know them; leave them
-                  blank when you do not.
-                </p>
-                <Link href="/journal/new">Add a reflection</Link>
-              </section>
-            ) : null}
+            ) : (
+              data.statistics.moodTrend.filter((day) => day.journalCount > 0).length < 5 && (
+                <div className={pageStyles.growing}>
+                  <strong>Your history is taking shape</strong>
+                  <span>A few reflections are a beginning, not a reliable pattern yet.</span>
+                </div>
+              )
+            )}
             <dl className={styles.stats}>
               {[
                 ["Average mood", data.statistics.mood.average, "/10"],
                 ["Average energy", data.statistics.energy.average, "/10"],
-                ["Average sleep", data.statistics.sleep.average, " hours"],
-                ["Exercise recorded", data.statistics.exercise.yesCount, " yes"],
+                ["Average sleep", data.statistics.sleep.average, " hrs"],
+                ["Reflections", data.statistics.journalCount, ""],
               ].map(([label, value, suffix]) => (
                 <div key={label}>
                   <dt>{label}</dt>
@@ -104,163 +108,140 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
                 </div>
               ))}
             </dl>
-            <WeeklyReflectionPanel userId={userId} />
-            <section className={styles.panel}>
-              <h2>Personal insights</h2>
-              <p>
-                Gentle summaries of your own records, not predictions. Relationships do not
-                establish cause and effect.
-              </p>
-              {data.insights.map((insight) => (
-                <p key={insight.id}>{insight.text}</p>
-              ))}
-            </section>
-            <section className={styles.panel}>
-              <h2>Mood trend</h2>
-              <p>
-                Daily average mood on a 1–10 scale. Gaps mean no mood was recorded; they are not
-                filled in.
-              </p>
-              <MoodTrendChart days={data.statistics.moodTrend} />
-            </section>
-            <section className={styles.panel}>
-              <h2>Sleep and exercise</h2>
-              <p>
-                Sleep recorded: {data.statistics.sleep.recordedCount} · Not recorded:{" "}
-                {data.statistics.sleep.missingCount}
-              </p>
-              <p>
-                Sleep range:{" "}
-                {data.statistics.sleep.minHours == null
-                  ? "Not recorded"
-                  : `${data.statistics.sleep.minHours}–${data.statistics.sleep.maxHours} hours`}
-              </p>
-              <p>
-                Exercise: {data.statistics.exercise.yesCount} yes ·{" "}
-                {data.statistics.exercise.noCount} no · {data.statistics.exercise.missingCount} not
-                recorded
-              </p>
-            </section>
-            <section className={styles.panel} aria-labelledby="sleep-comparison-heading">
-              <h2 id="sleep-comparison-heading">Mood and sleep</h2>
-              <p>{data.sleepComparison.summary}</p>
-              {data.sleepComparison.status === "insufficient_data" && (
-                <p>
-                  Record sleep alongside your reflections when you know it. A comparison needs five
-                  days in each sleep group.
-                  {days === "7"
-                    ? " Select 30 or 90 days to give this comparison enough room."
-                    : " Try a longer range if you have older entries."}
-                </p>
-              )}
-              <div className={styles.chartDetails}>
-                <table>
-                  <caption>Daily mood by recorded sleep</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Sleep</th>
-                      <th scope="col">Days</th>
-                      <th scope="col">Average mood</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row">At least 7 hours</th>
-                      <td>{data.sleepComparison.atLeast7Hours.sampleSize}</td>
-                      <td>
-                        {data.sleepComparison.atLeast7Hours.averageMood == null
-                          ? "Not recorded"
-                          : `${data.sleepComparison.atLeast7Hours.averageMood}/10`}
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">Less than 7 hours</th>
-                      <td>{data.sleepComparison.lessThan7Hours.sampleSize}</td>
-                      <td>
-                        {data.sleepComparison.lessThan7Hours.averageMood == null
-                          ? "Not recorded"
-                          : `${data.sleepComparison.lessThan7Hours.averageMood}/10`}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <p>
-                Each UTC day counts once. Multiple sleep records on a day are averaged before
-                grouping. {data.sleepComparison.excludedDaysWithoutSleep} journal days without sleep
-                data were excluded.
-              </p>
-            </section>
-            <section className={styles.panel} aria-labelledby="exercise-comparison-heading">
-              <h2 id="exercise-comparison-heading">Mood, energy and exercise</h2>
-              {(["mood", "energy"] as const).map((metric) => {
-                const comparison = data.exerciseComparison[metric];
-                return (
-                  <div key={metric}>
-                    <h3>{metric === "mood" ? "Mood" : "Energy"}</h3>
-                    <p>{comparison.summary}</p>
-                    {comparison.status === "insufficient_data" && (
-                      <p>
-                        Record exercise status and {metric} as part of your usual check-ins. This
-                        view needs five recorded days in each group; no need to change your routine
-                        to fill it.
-                        {days === "7" ? " Select 30 or 90 days to include enough days." : ""}
-                      </p>
-                    )}
-                    <div className={styles.chartDetails}>
-                      <table>
-                        <caption>
-                          {metric === "mood" ? "Mood" : "Energy"} by recorded exercise
-                        </caption>
-                        <thead>
-                          <tr>
-                            <th scope="col">Day type</th>
-                            <th scope="col">Days with {metric}</th>
-                            <th scope="col">Average {metric}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <th scope="row">Exercise</th>
-                            <td>{comparison.exercise.sampleSize}</td>
-                            <td>
-                              {comparison.exercise.average == null
-                                ? "Not recorded"
-                                : `${comparison.exercise.average}/10`}
-                            </td>
-                          </tr>
-                          <tr>
-                            <th scope="row">Non-exercise</th>
-                            <td>{comparison.nonExercise.sampleSize}</td>
-                            <td>
-                              {comparison.nonExercise.average == null
-                                ? "Not recorded"
-                                : `${comparison.nonExercise.average}/10`}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
+            <div className={pageStyles.heroGrid}>
+              <section className={`${styles.panel} ${pageStyles.canvas}`}>
+                <div className={pageStyles.sectionHeading}>
+                  <div>
+                    <span className={pageStyles.kicker}>THE BIG PICTURE</span>
+                    <h2>Mood trend</h2>
                   </div>
-                );
-              })}
-              <p>
-                Each UTC day counts once, using its average recorded mood and energy. Days with no
-                energy recorded are excluded from the energy comparison.
-                {data.exerciseComparison.excludedDaysWithoutExercise} journal days without exercise
-                status and {data.exerciseComparison.excludedDaysWithConflictingExercise} days with
-                conflicting exercise records were excluded.
-              </p>
-            </section>
-            <section className={styles.panel} aria-labelledby="tag-analysis-heading">
-              <h2 id="tag-analysis-heading">Top tags and mood</h2>
-              <p>
-                Tags need at least {data.statistics.tagCriteria.minimumObservations} reflections
-                across {data.statistics.tagCriteria.minimumDays} UTC days in this period. Showing up
-                to {data.statistics.tagCriteria.limit} qualifying tags, ordered by frequency.
-              </p>
-              {data.statistics.tagFrequency.length ? (
-                <div className={styles.chartDetails}>
+                  <span className={pageStyles.pill}>1–10 scale</span>
+                </div>
+                <p>Hover or focus the chart to explore. Gaps are unrecorded days.</p>
+                <MoodTrendChart days={data.statistics.moodTrend} />
+              </section>
+              <InsightExplorer insights={data.insights} />
+            </div>
+            <div className={pageStyles.grid}>
+              <MoodHistogram days={data.statistics.moodTrend} />
+              <ExerciseDonut exercise={data.statistics.exercise} />
+            </div>
+            <div className={pageStyles.grid}>
+              <section className={styles.panel} aria-labelledby="sleep-comparison-heading">
+                <span className={pageStyles.kicker}>REST & MOOD</span>
+                <h2 id="sleep-comparison-heading">Mood and sleep</h2>
+                <ComparisonBars
+                  label="Average mood by sleep duration"
+                  rows={[
+                    {
+                      label: "At least 7 hours",
+                      value: data.sleepComparison.atLeast7Hours.averageMood,
+                      count: data.sleepComparison.atLeast7Hours.sampleSize,
+                    },
+                    {
+                      label: "Less than 7 hours",
+                      value: data.sleepComparison.lessThan7Hours.averageMood,
+                      count: data.sleepComparison.lessThan7Hours.sampleSize,
+                    },
+                  ]}
+                />
+                <p>
+                  {data.sleepComparison.status === "insufficient_data"
+                    ? "Not enough data to compare yet · needs 5 days in each group."
+                    : "Observed averages, not evidence that sleep caused a change."}
+                </p>
+                <details className={pageStyles.details}>
+                  <summary>How this comparison works</summary>
+                  <p>{data.sleepComparison.summary}</p>
+                  <p>
+                    Each UTC day counts once. Sleep records within a day are averaged.{" "}
+                    {data.sleepComparison.excludedDaysWithoutSleep} days without sleep data
+                    excluded.
+                  </p>
+                </details>
+              </section>
+              <section className={styles.panel} aria-labelledby="exercise-comparison-heading">
+                <div className={pageStyles.sectionHeading}>
+                  <span className={pageStyles.kicker}>MOVEMENT & YOU</span>
+                  <div
+                    className={pageStyles.toggle}
+                    role="group"
+                    aria-label="Exercise comparison metric"
+                  >
+                    {(["mood", "energy"] as const).map((value) => (
+                      <button
+                        type="button"
+                        key={value}
+                        aria-pressed={metric === value}
+                        onClick={() => setMetric(value)}
+                      >
+                        {value === "mood" ? "Mood" : "Energy"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <h2 id="exercise-comparison-heading">Mood, energy and exercise</h2>
+                <ComparisonBars
+                  label={`Average ${metric} by exercise`}
+                  rows={[
+                    {
+                      label: "Exercise days",
+                      value: data.exerciseComparison[metric].exercise.average,
+                      count: data.exerciseComparison[metric].exercise.sampleSize,
+                    },
+                    {
+                      label: "Non-exercise days",
+                      value: data.exerciseComparison[metric].nonExercise.average,
+                      count: data.exerciseComparison[metric].nonExercise.sampleSize,
+                    },
+                  ]}
+                />
+                <p>
+                  {data.exerciseComparison[metric].status === "insufficient_data"
+                    ? "Needs 5 recorded days in each group. No conclusion yet."
+                    : "Observed averages, not evidence that exercise caused a change."}
+                </p>
+                <details className={pageStyles.details}>
+                  <summary>How this comparison works</summary>
+                  <p>{data.exerciseComparison[metric].summary}</p>
+                  <p>
+                    Each UTC day counts once. Missing energy is excluded from energy averages.{" "}
+                    {data.exerciseComparison.excludedDaysWithoutExercise} days without exercise
+                    status and {data.exerciseComparison.excludedDaysWithConflictingExercise}{" "}
+                    conflicting days excluded.
+                  </p>
+                </details>
+              </section>
+            </div>
+            <div className={pageStyles.grid}>
+              <section className={styles.panel} aria-labelledby="tag-analysis-heading">
+                <span className={pageStyles.kicker}>THREADS IN YOUR JOURNAL</span>
+                <h2 id="tag-analysis-heading">Top tags and mood</h2>
+                {data.statistics.tagFrequency.length ? (
+                  <div className={pageStyles.tags}>
+                    {data.statistics.tagFrequency.slice(0, 5).map((tag) => (
+                      <div key={tag.tag}>
+                        <div>
+                          <strong>{tag.tag}</strong>
+                          <span>{tag.averageMood}/10 mood</span>
+                        </div>
+                        <meter
+                          min={0}
+                          max={data.statistics.journalCount}
+                          value={tag.entryCount}
+                          aria-label={`${tag.tag}: ${tag.entryCount} reflections`}
+                        />
+                        <small>
+                          {tag.entryCount} reflections · {tag.distinctDays} days
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p>Keep adding tags. Each needs 5 reflections across 5 days to appear.</p>
+                )}
+                <details className={`${styles.chartDetails} ${pageStyles.details}`}>
+                  <summary>All tag values & methodology</summary>
                   <table>
                     <caption>Average mood by journal tag</caption>
                     <thead>
@@ -268,53 +249,52 @@ export function AnalyticsScreen({ userId }: { userId: string }) {
                         <th scope="col">Tag</th>
                         <th scope="col">Reflections</th>
                         <th scope="col">Days</th>
-                        <th scope="col">Average mood</th>
+                        <th scope="col">Mood</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.statistics.tagFrequency.map((item) => (
-                        <tr key={item.tag}>
-                          <th scope="row">{item.tag}</th>
-                          <td>{item.entryCount}</td>
-                          <td>{item.distinctDays}</td>
-                          <td>{item.averageMood}/10</td>
+                      {data.statistics.tagFrequency.map((tag) => (
+                        <tr key={tag.tag}>
+                          <th scope="row">{tag.tag}</th>
+                          <td>{tag.entryCount}</td>
+                          <td>{tag.distinctDays}</td>
+                          <td>{tag.averageMood}/10</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
-              ) : (
-                <p>
-                  Not enough observations for tag comparisons yet. Tags will appear once they meet
-                  the minimum in this period. Add tags that describe your reflections, or choose a
-                  longer range.
-                </p>
-              )}
-              <p>
-                Averages describe tagged reflections, not effects of a tag on mood. Reflections with
-                multiple tags contribute to each tag. These overlapping groups do not establish
-                causation or statistical significance.
-              </p>
-            </section>
+                  <p>
+                    At least {data.statistics.tagCriteria.minimumObservations} reflections over{" "}
+                    {data.statistics.tagCriteria.minimumDays} UTC days per tag. Up to{" "}
+                    {data.statistics.tagCriteria.limit} tags, ordered by frequency. Groups overlap;
+                    these averages do not establish causation or significance.
+                  </p>
+                </details>
+              </section>
+              <SleepSnapshot sleep={data.statistics.sleep} />
+            </div>
             <section className={styles.panel}>
-              <h2>Associations with mood</h2>
-              <p>
-                Requires at least 10 paired reflections across 5 days. Associations do not establish
-                cause and effect.
-              </p>
-              {data.correlations.map((item) => (
-                <p key={item.metric}>
-                  {item.metric}:{" "}
-                  {item.coefficient == null
-                    ? item.status === "no_variation"
-                      ? "Not enough variation to calculate"
-                      : "Not enough data yet"
-                    : `r = ${item.coefficient}`}{" "}
-                  · {item.sampleCount} paired entries across {item.distinctDays} days
+              <details className={pageStyles.details}>
+                <summary>Explore associations with mood</summary>
+                <p>
+                  Requires 10 paired reflections across 5 days. Associations do not establish cause
+                  and effect.
                 </p>
-              ))}
+                {data.correlations.map((item) => (
+                  <p key={item.metric}>
+                    {item.metric}:{" "}
+                    {item.coefficient == null
+                      ? item.status === "no_variation"
+                        ? "Not enough variation to calculate"
+                        : "Not enough data yet"
+                      : `r = ${item.coefficient}`}{" "}
+                    · {item.sampleCount} paired entries across {item.distinctDays} days
+                  </p>
+                ))}
+              </details>
             </section>
-          </>
+            <WeeklyReflectionPanel userId={userId} />
+          </div>
         )
       )}
     </section>

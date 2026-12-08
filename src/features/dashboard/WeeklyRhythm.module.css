@@ -1,0 +1,55 @@
+.rhythm {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.ring {
+  flex: 0 0 104px;
+  height: 104px;
+  position: relative;
+}
+
+.ring svg {
+  height: 100%;
+  width: 100%;
+}
+
+.ring > strong {
+  align-items: baseline;
+  display: flex;
+  font-size: 30px;
+  gap: 3px;
+  inset: 0;
+  justify-content: center;
+  padding-top: 32px;
+  position: absolute;
+}
+
+.ring small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rhythm > div:last-child {
+  flex: 1 1 120px;
+  font-size: 14px;
+}
+
+.progress {
+  animation: draw 900ms ease both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    animation: none;
+  }
+}

@@ -108,7 +108,7 @@ test("analytics shows an empty state, populated insights, and accessible 7/30/90
     page.getByRole("heading", { name: "Every pattern starts with a reflection" })
   ).toHaveCount(0);
   await expect(
-    page.getByRole("region", { name: "Top tags and mood" }).getByText("walking", { exact: true })
+    page.getByRole("region", { name: "Top tags and mood" }).getByRole("meter", { name: /walking:/ })
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Mood and sleep" })).toContainText(
     "Not enough data to compare yet"

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WeeklyRhythm } from "./WeeklyRhythm";
 import { MusicRecommendationsPanel } from "@/features/music/MusicRecommendationsPanel";
 import {
   ArrowRight,
@@ -189,6 +190,7 @@ export function DashboardScreen({ data }: { data: DashboardResponse }) {
             </span>
             <span className={styles.insightLabel}>YOUR LAST 7 DAYS</span>
             <h2>Personal insights</h2>
+            <WeeklyRhythm days={data.moodTrend} />
             <p>{data.personalInsights.message}</p>
             <Link href="/analytics">
               Explore your insights <ArrowRight size={16} aria-hidden="true" />
