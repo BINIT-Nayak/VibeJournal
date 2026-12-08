@@ -1,0 +1,28 @@
+.tooltip {
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 16%);
+  color: var(--ink);
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  padding: 14px 18px;
+}
+
+.tooltip > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tooltip strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.tooltip small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}

@@ -13,9 +13,30 @@ const MoodTrendPlot = dynamic(
 );
 
 export function MoodTrendChart({ days }: { days: DashboardResponse["moodTrend"] }) {
-  const hasData = days.some((day) => day.averageMood !== null);
+  const recorded = days.filter((day) => day.averageMood !== null);
+  const latest = recorded[recorded.length - 1];
+  const hasData = recorded.length > 0;
   return (
     <>
+      {hasData && (
+        <div className={styles.trendSummary}>
+          <div>
+            <span>Latest recorded mood</span>
+            <strong>
+              {latest.averageMood}
+              <small>/10</small>
+            </strong>
+            <span>{dateLabel(latest.date)} · UTC</span>
+          </div>
+          <div>
+            <strong>
+              {recorded.length}
+              <small> / {days.length}</small>
+            </strong>
+            <span>days recorded</span>
+          </div>
+        </div>
+      )}
       {hasData ? (
         <div
           className={styles.chart}
@@ -36,7 +57,7 @@ export function MoodTrendChart({ days }: { days: DashboardResponse["moodTrend"] 
           <i aria-hidden="true" />
           Daily average mood
         </span>
-        <span>1 = very low · 10 = wonderful</span>
+        <span>1 = very low · 10 = wonderful · gaps = no entry</span>
       </div>
       <details className={styles.chartDetails}>
         <summary>View mood values as a table</summary>

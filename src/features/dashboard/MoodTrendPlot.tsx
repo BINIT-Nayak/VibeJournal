@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useEffect, useId, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -13,8 +12,42 @@ import {
 } from "recharts";
 import type { DashboardResponse } from "./types";
 import { dateLabel } from "./chart-date";
+import styles from "./MoodTrendPlot.module.css";
+
+type Point = DashboardResponse["moodTrend"][number];
+
+export function MoodTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: readonly { payload?: Point }[];
+}) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  return (
+    <div className={styles.tooltip}>
+      <span>{dateLabel(point.date)} · UTC</span>
+      <strong>
+        {point.averageMood === null ? (
+          "Not recorded"
+        ) : (
+          <>
+            {point.averageMood}
+            <small> /10</small>
+          </>
+        )}
+      </strong>
+      <span>
+        {point.journalCount} {point.journalCount === 1 ? "reflection" : "reflections"}
+        {point.journalCount > 1 ? " · daily average" : ""}
+      </span>
+    </div>
+  );
+}
 
 export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }) {
+  const gradientId = `mood-fill-${useId().replace(/:/g, "")}`;
   const [animate, setAnimate] = useState(false);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,14 +56,26 @@ export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }
     preference.addEventListener("change", update);
     return () => preference.removeEventListener("change", update);
   }, []);
+  const latestIndex = days.findLastIndex((day) => day.averageMood !== null);
   return (
     <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-      <LineChart
+      <AreaChart
         data={days}
         accessibilityLayer
-        margin={{ top: 18, right: 18, bottom: 8, left: -22 }}
+        margin={{ top: 18, right: 16, bottom: 10, left: -24 }}
       >
-        <CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false} />
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.015} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid
+          stroke="var(--line)"
+          strokeOpacity={0.55}
+          strokeDasharray="2 6"
+          vertical={false}
+        />
         <XAxis
           dataKey="date"
           tickFormatter={(value) => dateLabel(value, days.length <= 7)}
@@ -38,8 +83,8 @@ export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }
           axisLine={false}
           tickLine={false}
           interval="preserveStartEnd"
-          minTickGap={24}
-          tickMargin={12}
+          minTickGap={38}
+          tickMargin={14}
         />
         <YAxis
           domain={[1, 10]}
@@ -49,28 +94,62 @@ export function MoodTrendPlot({ days }: { days: DashboardResponse["moodTrend"] }
           tickLine={false}
         />
         <Tooltip
-          labelFormatter={(value) => dateLabel(String(value))}
-          formatter={(value) => [`${value}/10`, "Average mood"]}
-          contentStyle={{
-            background: "var(--surface-strong)",
-            border: "1px solid var(--line)",
-            borderRadius: 12,
-            color: "var(--ink)",
-          }}
+          content={<MoodTooltip />}
+          cursor={{ stroke: "var(--accent)", strokeDasharray: "4 4", strokeWidth: 1 }}
         />
-        <Line
+        <Area
           type="linear"
           dataKey="averageMood"
-          name="Average mood"
+          name="Daily average mood"
+          baseValue={1}
           stroke="var(--accent-strong)"
           strokeWidth={3}
-          dot={{ r: 4, fill: "var(--surface-strong)", strokeWidth: 2 }}
-          activeDot={{ r: 6 }}
+          fill={`url(#${gradientId})`}
           connectNulls={false}
           isAnimationActive={animate}
-          animationDuration={800}
+          animationDuration={850}
+          animationEasing="ease-out"
+          dot={({
+            cx,
+            cy,
+            index,
+            payload,
+          }: {
+            cx?: number;
+            cy?: number;
+            index?: number;
+            payload?: Point;
+          }) => {
+            const isolated =
+              index !== undefined &&
+              days[index - 1]?.averageMood == null &&
+              days[index + 1]?.averageMood == null;
+            if (
+              payload?.averageMood == null ||
+              cx === undefined ||
+              cy === undefined ||
+              (days.length > 14 && index !== latestIndex && !isolated)
+            )
+              return <g />;
+            return (
+              <circle
+                cx={cx}
+                cy={cy}
+                r={index === latestIndex ? 5 : 3.5}
+                fill="var(--accent-strong)"
+                stroke="var(--surface-strong)"
+                strokeWidth={2}
+              />
+            );
+          }}
+          activeDot={{
+            r: 7,
+            fill: "var(--accent-strong)",
+            stroke: "var(--surface-strong)",
+            strokeWidth: 3,
+          }}
         />
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   );
 }

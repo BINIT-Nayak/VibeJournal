@@ -195,7 +195,7 @@
 }
 
 .chart {
-  height: 240px;
+  height: 280px;
   min-width: 0;
   width: 100%;
 }
@@ -219,7 +219,7 @@
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 12px;
   gap: 12px;
   justify-content: space-between;
   margin: 14px 0;
@@ -430,4 +430,41 @@
   .chart {
     height: 220px;
   }
+}
+
+.trendSummary {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 20px 0 8px;
+}
+
+.trendSummary > div {
+  display: grid;
+  gap: 2px;
+}
+
+.trendSummary > div:last-child {
+  text-align: right;
+}
+
+.trendSummary span,
+.trendSummary small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.trendSummary strong {
+  color: var(--ink);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.trendSummary small {
+  margin-left: 4px;
 }
