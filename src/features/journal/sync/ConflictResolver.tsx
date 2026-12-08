@@ -10,7 +10,7 @@ function Version({ values }: { values: JournalCreateInput }) {
     ["Energy", values.energyScore],
     ["Sleep hours", values.sleepHours],
     ["Exercised", values.exercised == null ? null : values.exercised ? "Yes" : "No"],
-    ["Social score", values.socialScore],
+    ["Social connection", values.socialScore],
     ["Tags", values.tags?.join(", ") || null],
   ];
   return (

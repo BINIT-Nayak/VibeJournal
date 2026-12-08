@@ -107,7 +107,8 @@ try {
   assert.equal(data.moodTrend[6].journalCount, 2);
   assert.equal(data.moodTrend[1].averageMood, null);
   assert.equal(data.moodTrend[1].journalCount, 0);
-  assert.equal(data.personalInsights.status, "coming_soon");
+  assert.equal(data.personalInsights.status, data.weeklyJournalCount ? "available" : "empty");
+  assert.ok(data.personalInsights.message.includes("last 7 days"));
   assert.equal(data.musicRecommendations.status, "available");
   for (const zone of ["Asia/Kolkata", "America/New_York", "Pacific/Kiritimati"]) {
     const local = await request(owner, `/api/dashboard?timeZone=${encodeURIComponent(zone)}`);

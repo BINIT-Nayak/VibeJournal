@@ -96,7 +96,8 @@
 }
 
 .editor input[type="range"],
-.editor input[type="checkbox"] {
+.editor input[type="checkbox"],
+.editor input[type="radio"] {
   accent-color: var(--accent-strong);
 }
 
@@ -117,6 +118,25 @@
 .exercise input {
   height: 22px;
   width: 22px;
+}
+
+.exercise {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.exercise legend {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.exercise label {
+  cursor: pointer;
+  min-height: 44px;
 }
 
 .exercise span {

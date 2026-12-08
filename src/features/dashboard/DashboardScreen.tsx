@@ -187,12 +187,17 @@ export function DashboardScreen({ data }: { data: DashboardResponse }) {
             <span className={styles.placeholderIcon}>
               <Sparkles size={22} aria-hidden="true" />
             </span>
-            <span className={styles.comingSoon}>COMING SOON</span>
+            <span className={styles.insightLabel}>YOUR LAST 7 DAYS</span>
             <h2>Personal insights</h2>
             <p>{data.personalInsights.message}</p>
-            <div className={styles.placeholderNote}>
-              A little perspective for your personal journey.
-            </div>
+            <Link href="/analytics">
+              Explore your insights <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            {data.personalInsights.status === "empty" && (
+              <p>
+                <Link href="/journal/new">Write a reflection</Link>
+              </p>
+            )}
           </section>
           <MusicRecommendationsPanel userId={data.user.id} compact />
         </aside>

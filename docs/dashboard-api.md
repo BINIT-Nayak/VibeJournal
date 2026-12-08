@@ -8,8 +8,8 @@ private and not cached. Invalid zones return 400, unauthenticated requests retur
 
 The response includes today's journal status/count/latest entry ID, weekly average
 mood, average energy, total journal count, weekly count, a seven-day mood trend,
-five recent entries, and explicit `coming_soon` placeholders for personal insights
-and music recommendations. User and settings are included to initialize the shell
+five recent entries, and a personal-insights summary of the last seven days (`available` or `empty`)
+and an available music-recommendations status. User and settings are included to initialize the shell
 without a second dashboard request.
 
 The week means today plus the six preceding calendar days in the requested zone.

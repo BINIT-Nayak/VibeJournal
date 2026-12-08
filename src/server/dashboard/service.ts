@@ -88,8 +88,10 @@ export async function getDashboard(user: ClientUser, query: unknown): Promise<Da
       recent.map(async (row) => serializeEntry(await openEntry(user.id, row)))
     ),
     personalInsights: {
-      status: "coming_soon",
-      message: "Personal insights will appear here in a future update.",
+      status: stats.weeklyJournalCount ? "available" : "empty",
+      message: stats.weeklyJournalCount
+        ? `You recorded ${stats.weeklyJournalCount} ${stats.weeklyJournalCount === 1 ? "reflection" : "reflections"} in the last 7 days, with an average mood of ${round(stats.averageMood)}/10.`
+        : "No reflections in the last 7 days yet. Record how you feel to begin your weekly summary.",
     },
     musicRecommendations: {
       status: "available",

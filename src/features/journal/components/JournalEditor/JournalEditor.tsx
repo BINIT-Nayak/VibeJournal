@@ -277,7 +277,7 @@ export function JournalEditor({
               {(
                 [
                   ["sleepHours", "Sleep hours", 24, 0, "0.5"],
-                  ["socialScore", "Social score", 10, 1, "1"],
+                  ["socialScore", "Social connection (1–10)", 10, 1, "1"],
                 ] as const
               ).map(([name, label, max, min, step]) => (
                 <div key={name}>
@@ -293,7 +293,21 @@ export function JournalEditor({
                       setValueAs: (value) => (value === "" || value == null ? null : Number(value)),
                     })}
                     {...accessibility(name)}
+                    aria-describedby={
+                      [
+                        accessibility(name)["aria-describedby"],
+                        name === "socialScore" ? `${id}-socialScore-hint` : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined
+                    }
                   />
+                  {name === "socialScore" && (
+                    <p className={styles.hint} id={`${id}-socialScore-hint`}>
+                      How connected did you feel to other people today? 1 = not at all connected; 10
+                      = very connected.
+                    </p>
+                  )}
                   {error(name)}
                 </div>
               ))}
@@ -302,25 +316,23 @@ export function JournalEditor({
               name="exercised"
               control={control}
               render={({ field }) => (
-                <div className={styles.exercise}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={field.value === true}
-                      onChange={(event) => field.onChange(event.target.checked)}
-                      onBlur={field.onBlur}
-                      ref={field.ref}
-                    />
-                    I exercised today
-                  </label>
-                  <span>{field.value === null ? "Not recorded" : field.value ? "Yes" : "No"}</span>
-                  {field.value !== null && (
-                    <button type="button" onClick={() => field.onChange(null)}>
-                      Clear
-                    </button>
-                  )}
-                </div>
+                <fieldset className={styles.exercise} {...accessibility("exercised")}>
+                  <legend>Did you exercise today?</legend>
+                  {([true, false, null] as const).map((value) => (
+                    <label key={String(value)}>
+                      <input
+                        type="radio"
+                        name={field.name}
+                        value={String(value)}
+                        checked={field.value === value}
+                        onChange={() => field.onChange(value)}
+                        onBlur={field.onBlur}
+                        ref={value === true ? field.ref : undefined}
+                      />
+                      {value === null ? "Not recorded" : value ? "Yes" : "No"}
+                    </label>
+                  ))}
+                </fieldset>
               )}
             />
             {error("exercised")}

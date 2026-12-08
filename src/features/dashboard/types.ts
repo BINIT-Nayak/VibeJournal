@@ -19,6 +19,6 @@ export type DashboardResponse = {
   weeklyJournalCount: number;
   moodTrend: Array<{ date: string; averageMood: number | null; journalCount: number }>;
   recentEntries: MoodEntry[];
-  personalInsights: { status: "coming_soon"; message: string };
+  personalInsights: { status: "available" | "empty"; message: string };
   musicRecommendations: { status: "available"; message: string };
 };

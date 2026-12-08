@@ -32,7 +32,7 @@ export function JournalEntryDetail({
     ["Energy", entry.energyScore == null ? "Not recorded" : `${entry.energyScore}/10`],
     ["Sleep", entry.sleepHours == null ? "Not recorded" : `${entry.sleepHours} hours`],
     ["Exercise", entry.exercised == null ? "Not recorded" : entry.exercised ? "Yes" : "No"],
-    ["Social score", entry.socialScore == null ? "Not recorded" : `${entry.socialScore}/10`],
+    ["Social connection", entry.socialScore == null ? "Not recorded" : `${entry.socialScore}/10`],
   ];
   return (
     <article className={styles.detail}>
